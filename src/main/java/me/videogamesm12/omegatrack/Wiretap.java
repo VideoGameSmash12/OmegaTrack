@@ -57,22 +57,32 @@ public class Wiretap extends SessionAdapter
     @Getter
     private int maxId = 0;
     //--
-    private final Timer timer;
-    private final TimerTask regularTimerTask;
-    private final TimerTask bruteForceTimerTask;
+    private TimerTask regularTimerTask;
+    private TimerTask bruteForceTimerTask;
     private TimerTask backwardsTimerTask;
     private TimerTask traditionalBackwardsTimerTask;
     private TimerTask traditionalTimerTask;
 
+    public Wiretap(final OmegaTrack omegaTrack)
+    {
+        this.omegaTrack = omegaTrack;
+        this.epsilonBot = this.omegaTrack.epsilonBot;
+    }
+
     public void start()
     {
+        // Set up our tasks
+        this.regularTimerTask = new PacketSenderTask(this,this.outQueue);
+        this.bruteForceTimerTask = new PacketSenderTask(this, this.outBruteQueue);
+
+        // Add our listener
         this.epsilonBot.getSession().addListener(this);
 
         // This gets sent regardless of Delta communication because we use it to send special messages.
-        this.timer.scheduleAtFixedRate(this.regularTimerTask, 0, 100);
+        omegaTrack.getTimer().scheduleAtFixedRate(this.regularTimerTask, 0, 100);
 
         // Ensure we are at the current spawn every 5 or so minutes.
-        this.timer.scheduleAtFixedRate(new TimerTask()
+        omegaTrack.getTimer().scheduleAtFixedRate(new TimerTask()
         {
             @Override
             public void run()
@@ -88,40 +98,22 @@ public class Wiretap extends SessionAdapter
         {
             // Slightly throttled compared to the regular `out`, but this is to avoid spamming the server with possibly
             //  thousands of requests per second.
-            this.timer.scheduleAtFixedRate(this.bruteForceTimerTask, 0, 333);
+            omegaTrack.getTimer().scheduleAtFixedRate(this.bruteForceTimerTask, 0, 333);
             // Sets up the bruteforcer.
             resetBruteforcer(0);
         }
     }
 
-    public Wiretap(final OmegaTrack omegaTrack)
-    {
-        this.omegaTrack = omegaTrack;
-        this.timer = this.omegaTrack.timer;
-        this.epsilonBot = this.omegaTrack.epsilonBot;
-        this.regularTimerTask = new PacketSenderTask(this,this.outQueue);
-        this.bruteForceTimerTask = new PacketSenderTask(this, this.outBruteQueue);
-    }
-
     public void stop()
     {
-        this.regularTimerTask.cancel();
-        this.bruteForceTimerTask.cancel();
-
-        if (this.backwardsTimerTask != null)
-        {
-            this.backwardsTimerTask.cancel();
-        }
-
-        if (this.traditionalBackwardsTimerTask != null)
-        {
-            this.traditionalBackwardsTimerTask.cancel();
-        }
-
-        if (this.traditionalTimerTask != null)
-        {
-            this.traditionalTimerTask.cancel();
-        }
+        this.epsilonBot.getSession().removeListener(this);
+        //--
+        if (this.regularTimerTask != null) this.regularTimerTask.cancel();
+        if (this.bruteForceTimerTask != null) this.bruteForceTimerTask.cancel();
+        //--
+        if (this.backwardsTimerTask != null) this.backwardsTimerTask.cancel();
+        if (this.traditionalBackwardsTimerTask != null) this.traditionalBackwardsTimerTask.cancel();
+        if (this.traditionalTimerTask != null) this.traditionalTimerTask.cancel();
     }
 
     /**
@@ -386,7 +378,7 @@ public class Wiretap extends SessionAdapter
 
         // Backwards bruteforce
         this.backwardsTimerTask = new BackwardsTimerTask(this);
-        this.timer.scheduleAtFixedRate(this.backwardsTimerTask, 0, 100);
+        omegaTrack.getTimer().scheduleAtFixedRate(this.backwardsTimerTask, 0, 100);
     }
 
     /**
@@ -413,12 +405,12 @@ public class Wiretap extends SessionAdapter
         // Traditional forwards brute-forcing - This takes the offset and starts brute-forcing entity IDs starting at
         //  that number. On start-up by default it starts at 0 just in case the server restarted.
         this.traditionalTimerTask = new TraditionalTimerTask(this);
-        this.timer.schedule(this.traditionalTimerTask, 0, 50);
+        omegaTrack.getTimer().schedule(this.traditionalTimerTask, 0, 50);
 
         // Traditional backwards brute-forcing - Usually on start-up this doesn't do anything but if the offset is set
         //  via the command, this takes the offset and then starts brute-forcing IDs in the opposite direction.
         this.traditionalBackwardsTimerTask = new TraditionalBackwardsTimerTask(this);
-        this.timer.schedule(this.traditionalBackwardsTimerTask, 0, 50);
+        omegaTrack.getTimer().schedule(this.traditionalBackwardsTimerTask, 0, 50);
     }
 
     public boolean isLinked(UUID uuid)

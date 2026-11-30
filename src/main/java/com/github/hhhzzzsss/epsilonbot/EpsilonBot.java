@@ -2,6 +2,7 @@ package com.github.hhhzzzsss.epsilonbot;
 
 import com.github.hhhzzzsss.epsilonbot.command.CommandList;
 import com.github.hhhzzzsss.epsilonbot.command.commands.*;
+import com.github.hhhzzzsss.epsilonbot.listeners.ConnectListener;
 import com.github.hhhzzzsss.epsilonbot.listeners.DisconnectListener;
 import com.github.hhhzzzsss.epsilonbot.listeners.PacketListener;
 import com.github.hhhzzzsss.epsilonbot.listeners.TickListener;
@@ -15,8 +16,8 @@ import me.videogamesm12.omegatrack.OmegaTrack;
 import me.videogamesm12.omegatrack.command.commands.*;
 import me.videogamesm12.omegatrack.exception.StartFailureException;
 import org.geysermc.mcprotocollib.network.ClientSession;
-import org.geysermc.mcprotocollib.network.ProxyInfo;
 import org.geysermc.mcprotocollib.network.Session;
+import org.geysermc.mcprotocollib.network.event.session.ConnectedEvent;
 import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent;
 import org.geysermc.mcprotocollib.network.event.session.SessionAdapter;
 import org.geysermc.mcprotocollib.network.factory.ClientNetworkSessionFactory;
@@ -44,7 +45,6 @@ public class EpsilonBot {
 	@Getter @Setter private UUID uuid;
 	@Getter private final String host;
 	@Getter private final int port;
-	@Getter @Setter private ProxyInfo PROXY_INFO = null;
 	@Getter private ClientSession session = null;
 	@Getter private boolean running = true;
 	@Getter private boolean loggedIn = false;
@@ -54,6 +54,7 @@ public class EpsilonBot {
 	private ArrayList<PacketListener> packetListeners = new ArrayList<>();
 	private ArrayList<TickListener> tickListeners = new ArrayList<>();
 	private ArrayList<DisconnectListener> disconnectListeners = new ArrayList<>();
+	private ArrayList<ConnectListener> connectListeners = new ArrayList<>();
 	private Queue<Packet> packetQueue = new ConcurrentLinkedQueue<>();
 
 	@Getter protected ChatLogger chatLogger = new ChatLogger(this);
@@ -87,8 +88,6 @@ public class EpsilonBot {
 		getListeners();
 		scheduleTicking();
 		connect();
-
-		if (this.omegaTrack != null) this.omegaTrack.start();
 	}
 	
 	private void connect()
@@ -105,12 +104,20 @@ public class EpsilonBot {
 		session = ClientNetworkSessionFactory.factory()
 				.setAddress(host, port)
 				.setProtocol(protocol)
-				.setProxy(PROXY_INFO)
 				.create();
 		session.addListener(new SessionAdapter() {
 			@Override
             public synchronized void packetReceived(Session session, Packet packet) {
 				packetQueue.add(packet);
+			}
+
+			@Override
+			public void connected(ConnectedEvent event)
+			{
+				executor.submit(() -> {
+					//FastThreadLocal.removeAll();
+					processConnect(event);
+				});
 			}
 
 			@Override
@@ -157,6 +164,10 @@ public class EpsilonBot {
 				if (value instanceof DisconnectListener)
 				{
 					disconnectListeners.add((DisconnectListener) value);
+				}
+				if (value instanceof ConnectListener connectListener)
+				{
+					connectListeners.add(connectListener);
 				}
 			}
 			c = c.getSuperclass();
@@ -262,6 +273,21 @@ public class EpsilonBot {
 				{
 					itr.remove();
 				}
+			}
+		}
+	}
+
+	private void processConnect(ConnectedEvent event)
+	{
+		for (ConnectListener listener : connectListeners)
+		{
+			try
+			{
+				listener.onConnected(event);
+			}
+			catch (Exception ex)
+			{
+				logger.error("Connection listener threw an exception", ex);
 			}
 		}
 	}

@@ -19,18 +19,18 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class PostgreSQLStorage extends Thread
 {
+    private final OmegaTrack omegaTrack;
     @Getter
     private final Queue<PositionDataset> queue = new ConcurrentLinkedQueue<>();
     //--
     private Connection connection;
-    private final Timer timer;
     private TimerTask queueExecutorTask;
 
-    public PostgreSQLStorage(final Timer timer)
+    public PostgreSQLStorage(final OmegaTrack omegaTrack)
     {
         super("SQLStorage");
+        this.omegaTrack = omegaTrack;
         super.start();
-        this.timer = timer;
     }
 
     @Override
@@ -56,12 +56,7 @@ public class PostgreSQLStorage extends Thread
         catch (Exception ex)
         {
             EpsilonBot.getLogger().error("Unable to connect to PostgreSQL database", ex);
-            return;
         }
-
-        // Sets up the queue now
-        this.queueExecutorTask = new QueueExecutorTask(this);
-        this.timer.scheduleAtFixedRate(this.queueExecutorTask, 0, OTConfig.INSTANCE.getSql().getQueueInterval());
     }
 
     @Override
@@ -81,6 +76,18 @@ public class PostgreSQLStorage extends Thread
             EpsilonBot.getLogger().warn("Failed to cancel operations and close the connection", ex);
         }
         super.interrupt();
+    }
+
+    public void startTask()
+    {
+        // Sets up the queue now
+        this.queueExecutorTask = new QueueExecutorTask(this);
+        omegaTrack.getTimer().scheduleAtFixedRate(this.queueExecutorTask, 0, OTConfig.INSTANCE.getSql().getQueueInterval());
+    }
+
+    public void stopTask()
+    {
+        queueExecutorTask.cancel();
     }
 
     public void queue(PositionDataset set)

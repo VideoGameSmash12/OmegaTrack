@@ -1,9 +1,12 @@
 package me.videogamesm12.omegatrack.tasks.tracker;
 
+import com.github.hhhzzzsss.epsilonbot.EpsilonBot;
 import me.videogamesm12.omegatrack.OmegaTrack;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundEntityTagQuery;
 
+import java.util.List;
 import java.util.TimerTask;
+import java.util.UUID;
 
 public class TrackerTask extends TimerTask
 {
@@ -17,15 +20,24 @@ public class TrackerTask extends TimerTask
     @Override
     public void run()
     {
-        for (int i : this.omegaTrack.wiretap.getUuids().values())
+        try
         {
-            if (this.omegaTrack.flags.getFlags(this.omegaTrack.wiretap.getById(i)).isOptedOut())
-            {
-                this.omegaTrack.wiretap.unlink(this.omegaTrack.wiretap.getById(i));
-                continue;
-            }
+            final List<Integer> ids = this.omegaTrack.wiretap.getUuids().values().stream().toList();
 
-            this.omegaTrack.epsilonBot.sendPacket(new ServerboundEntityTagQuery(i, i));
+            for (int i : ids)
+            {
+                if (this.omegaTrack.flags.getFlags(this.omegaTrack.wiretap.getById(i)).isOptedOut())
+                {
+                    this.omegaTrack.wiretap.unlink(this.omegaTrack.wiretap.getById(i));
+                    continue;
+                }
+
+                this.omegaTrack.epsilonBot.sendPacket(new ServerboundEntityTagQuery(i, i));
+            }
+        }
+        catch (Exception ex)
+        {
+            EpsilonBot.getLogger().error("TrackerTask failed", ex);
         }
     }
 }

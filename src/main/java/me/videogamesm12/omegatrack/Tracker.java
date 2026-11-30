@@ -20,21 +20,28 @@ public class Tracker extends SessionAdapter
 {
     private final OmegaTrack omegaTrack;
     private final EpsilonBot epsilonBot;
-    private final TrackerTask trackerTask;
-    private final Timer timer;
+    private TrackerTask trackerTask;
 
     public Tracker(final OmegaTrack omegaTrack)
     {
         this.omegaTrack = omegaTrack;
-        this.timer = this.omegaTrack.timer;
         this.epsilonBot = this.omegaTrack.epsilonBot;
-        this.trackerTask = new TrackerTask(this.omegaTrack);
+
     }
 
     public void start()
     {
         this.epsilonBot.getSession().addListener(this);
-        this.timer.scheduleAtFixedRate(this.trackerTask, 0, 3000);
+        //--
+        this.trackerTask = new TrackerTask(this.omegaTrack);
+        this.omegaTrack.getTimer().scheduleAtFixedRate(this.trackerTask, 0, 3000);
+    }
+
+    public void stop()
+    {
+        this.epsilonBot.getSession().removeListener(this);
+        //--
+        if (this.trackerTask != null) this.trackerTask.cancel();
     }
 
     @Override
@@ -86,10 +93,5 @@ public class Tracker extends SessionAdapter
                 EpsilonBot.getLogger().error("Failed to queue data for user {}", uuid, ex);
             }
         }
-    }
-
-    public void stop()
-    {
-        this.trackerTask.cancel();
     }
 }
