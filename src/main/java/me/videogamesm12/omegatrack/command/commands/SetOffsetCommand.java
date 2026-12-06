@@ -4,6 +4,7 @@ import com.github.hhhzzzsss.epsilonbot.command.ChatSender;
 import com.github.hhhzzzsss.epsilonbot.command.CommandException;
 import me.videogamesm12.omegatrack.OmegaTrack;
 import me.videogamesm12.omegatrack.command.AbstractOmegaTrackCommand;
+import me.videogamesm12.omegatrack.wiretap.BruteforceWiretap;
 
 public class SetOffsetCommand extends AbstractOmegaTrackCommand
 {
@@ -15,6 +16,11 @@ public class SetOffsetCommand extends AbstractOmegaTrackCommand
     @Override
     public void executeChat(ChatSender sender, String arg) throws CommandException
     {
+        if (!(omegaTrack.wiretap instanceof BruteforceWiretap bruteforcer))
+        {
+            throw new CommandException("Wiretap is not a bruteforcer.");
+        }
+
         String[] args = arg.split(" ");
 
         if (arg.trim().isEmpty())
@@ -33,8 +39,9 @@ public class SetOffsetCommand extends AbstractOmegaTrackCommand
             throw new CommandException("Illegal number provided.");
         }
 
-        this.omegaTrack.wiretap.resetBruteforcer(number);
-        sender.getBot().sendResponse("Okay, reset the grabber to start at #" + number + ".", sender.getUuid().toString());
+        bruteforcer.resetIncrementalBruteforcer(number);
+        bruteforcer.resetBackwardsBruteforcer(number);
+        sender.getBot().sendResponse("Okay, reset the bruteforcers to start at #" + number + ".", sender.getUuid().toString());
     }
 
     @Override

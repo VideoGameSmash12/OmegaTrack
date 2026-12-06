@@ -30,11 +30,12 @@ public class LinkedCommand extends AbstractOmegaTrackCommand
                 throw new CommandException("Non-players are not linked by default.");
             }
 
-            final Integer id = omegaTrack.wiretap.getUuids().get(sender.getUuid());
+            final Integer id = omegaTrack.wiretap.getLinkedId(sender.getUuid());
 
             sender.getBot().sendResponse(id != null ?
                     "You are currently linked to ID #" + id + "." :
                     "You are not currently linked.", sender.getUuid().toString());
+            return;
         }
         else if (args.length == 1)
         {
@@ -46,7 +47,7 @@ public class LinkedCommand extends AbstractOmegaTrackCommand
             try
             {
                 final UUID uuid = UUID.fromString(args[0]);
-                final Integer id = omegaTrack.wiretap.getUuids().get(uuid);
+                final Integer id = omegaTrack.wiretap.getLinkedId(uuid);
 
                 sender.getBot().sendResponse(id != null ?
                         "UUID " + uuid + " is currently linked to ID #" + id + "." :
@@ -66,7 +67,7 @@ public class LinkedCommand extends AbstractOmegaTrackCommand
             if (nameToUuid.isPresent())
             {
                 final UUID uuid = nameToUuid.get();
-                final Integer id = omegaTrack.wiretap.getUuids().get(uuid);
+                final Integer id = omegaTrack.wiretap.getLinkedId(uuid);
 
                 sender.getBot().sendResponse(id != null ?
                         "User " + args[0] + " is currently linked to ID #" + id + "." :
@@ -77,7 +78,7 @@ public class LinkedCommand extends AbstractOmegaTrackCommand
             try
             {
                 final int id = Integer.parseInt(args[0]);
-                final UUID uuid = omegaTrack.wiretap.getById(id);
+                final UUID uuid = omegaTrack.wiretap.getLinkedUuid(id);
 
                 sender.getBot().sendResponse(uuid != null ?
                         "ID " + id + " is currently linked to UUID " + uuid + "." :

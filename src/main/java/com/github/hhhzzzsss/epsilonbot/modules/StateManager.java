@@ -174,6 +174,7 @@ public class StateManager implements PacketListener, TickListener, DisconnectLis
 		}
 		if (isTotalFreedom && autoWorld && !worldName.asString().equals(targetWorld)) {
 			bot.sendCommand("/warp flatlands");
+			nextRectifyTime += commandDelay;
 		}
 	}
 }

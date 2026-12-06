@@ -463,6 +463,7 @@ public class EpsilonBot {
 		// OmegaTrack start - Command hooks
 		if (this.omegaTrack != null)
 		{
+			commandList.add(new PurgeCommand(this.omegaTrack));
 			commandList.add(new ResetCommand(this.omegaTrack));
 			commandList.add(new OptInCommand(this.omegaTrack));
 			commandList.add(new OptOutCommand(this.omegaTrack));

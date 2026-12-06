@@ -48,12 +48,12 @@ public class LinkCommand extends AbstractOmegaTrackCommand
 
         if (omegaTrack.wiretap.isLinked(id))
         {
-            throw new CommandException("ID #" + id + " is already tied to UUID " + omegaTrack.wiretap.getById(id));
+            throw new CommandException("ID #" + id + " is already tied to UUID " + omegaTrack.wiretap.getLinkedUuid(id));
         }
 
         if (omegaTrack.wiretap.isLinked(uuid))
         {
-            throw new CommandException("UUID " + uuid + " is already tied to ID " + omegaTrack.wiretap.getUuids().get(uuid));
+            throw new CommandException("UUID " + uuid + " is already tied to ID " + omegaTrack.wiretap.getLinkedId(uuid));
         }
 
         omegaTrack.wiretap.link(id, uuid);

@@ -5,7 +5,11 @@ import com.github.hhhzzzsss.epsilonbot.listeners.ConnectListener;
 import com.github.hhhzzzsss.epsilonbot.listeners.DisconnectListener;
 import lombok.Getter;
 import me.videogamesm12.omegatrack.exception.StartFailureException;
+import me.videogamesm12.omegatrack.storage.OTConfig;
 import me.videogamesm12.omegatrack.storage.OTFlags;
+import me.videogamesm12.omegatrack.wiretap.BruteforceWiretap;
+import me.videogamesm12.omegatrack.wiretap.DeltaWiretap;
+import me.videogamesm12.omegatrack.wiretap.IWiretap;
 import org.geysermc.mcprotocollib.network.event.session.ConnectedEvent;
 import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent;
 
@@ -18,7 +22,7 @@ import java.util.Timer;
 public class OmegaTrack implements ConnectListener, DisconnectListener
 {
     public final Tracker tracker;
-    public final Wiretap wiretap;
+    public final IWiretap wiretap;
     public final PostgreSQLStorage storage;
     //--
     public final OTFlags flags;
@@ -33,7 +37,12 @@ public class OmegaTrack implements ConnectListener, DisconnectListener
         this.flags = OTFlags.load(this.epsilonBot);
         //--
         this.storage = new PostgreSQLStorage(this);
-        this.wiretap = new Wiretap(this);
+        this.wiretap = switch (OTConfig.INSTANCE.getWiretap().getMode())
+        {
+            case 0 -> new BruteforceWiretap(this);
+            case 1 -> new DeltaWiretap(this);
+            default -> throw new IllegalArgumentException("Unknown mode");
+        };
         this.tracker = new Tracker(this);
     }
 

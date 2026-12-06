@@ -90,7 +90,7 @@ public class ChatQueue implements TickListener, PacketListener {
 	public void sendMsg(String message, String targetPlayer) {
 		if (chatQueue.size() < maxChatQueue) {
 			message = message.trim().replace("§", "&");
-			String msgPre = String.format("/msg %s ", targetPlayer);
+			String msgPre = String.format("/w %s ", targetPlayer);
 			int limit = 256-msgPre.length();
 			Pattern msgSplitter = Pattern.compile(String.format("\\G\\s*([^\\r\\n]{1,%d}(?=\\s|$)|[^\\r\\n]{%d})", limit, limit));
 			Matcher m = msgSplitter.matcher(message);

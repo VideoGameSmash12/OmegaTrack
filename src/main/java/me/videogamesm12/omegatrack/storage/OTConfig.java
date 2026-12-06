@@ -118,5 +118,7 @@ public class OTConfig
          *  process.
          */
         private boolean anythingButSquidsIgnoredOnSpawn = true;
+
+        private final int mode = 0;
     }
 }

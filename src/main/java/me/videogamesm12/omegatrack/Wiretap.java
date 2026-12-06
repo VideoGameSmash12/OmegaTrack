@@ -16,6 +16,7 @@ import org.geysermc.mcprotocollib.network.packet.Packet;
 import org.geysermc.mcprotocollib.protocol.data.game.PlayerListEntryAction;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.EntityEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.type.EntityType;
+import org.geysermc.mcprotocollib.protocol.packet.common.clientbound.ClientboundCustomPayloadPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundLoginPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundPlayerInfoRemovePacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundPlayerInfoUpdatePacket;
@@ -124,72 +125,6 @@ public class Wiretap extends SessionAdapter
     @Override
     public void packetReceived(Session session, Packet packet)
     {
-        // Delta communication specific
-        /*
-        if (OTConfig.INSTANCE.getGeneral().isUsingDeltaCommunication())
-        {
-            // Process the special response containing entity IDs of every online player.
-            if (packet instanceof ClientboundTagQueryPacket tagQuery
-                    && tagQuery.getNbt() != null
-                    && tagQuery.getNbt().containsKey("DeltaEntityIDs"))
-            {
-                final NbtMap response = tagQuery.getNbt();
-                final NbtMap uuidSet = response.getCompound("DeltaEntityIDs");
-                uuidSet.forEach((uuid, tag) ->
-                {
-                    if (tag instanceof Integer id && !isLinked(UUID.fromString(uuid)))
-                    {
-                        // Link the entity ID with the UUID
-                        link(id, UUID.fromString(uuid));
-                    }
-                    else
-                    {
-                        System.out.println(tag);
-                    }
-                });
-            }
-            // Perform certain actions when a player leaves the server
-            else if (packet instanceof ClientboundPlayerInfoRemovePacket remove)
-            {
-                // For every player that left...
-                remove.getProfileIds().forEach(entry ->
-                {
-                    if (!isLinked(entry))
-                        return;
-
-                    // Unlinks the player - Note that this may cause issues with admins that vanish, which is why we grabbed
-                    //                      the entity ID beforehand so that we can simply re-register them in case they are
-                    //                      on the server still
-                    unlink(entry);
-
-                    // Circumvents vanished admins being present still
-                    outQueue.add(new ServerboundEntityTagQuery(20101111, 20140324));
-                });
-            }
-            // Perform certain actions when a player joins the server
-            else if (packet instanceof ClientboundPlayerInfoUpdatePacket playerInfo)
-            {
-                // Begin tracking the players and notify them of such if they opted in
-                if (playerInfo.getActions().contains(PlayerListEntryAction.ADD_PLAYER))
-                {
-                    Arrays.stream(playerInfo.getEntries()).forEach(entry ->
-                    {
-                        final UUID uuid = entry.getProfile().getId();
-                        final OTFlags.UserFlags flags = this.omegaTrack.flags.getFlags(uuid);
-
-                        // If they aren't opted-out...
-                        if (!flags.isOptedOut())
-                        {
-                            outQueue.add(new ServerboundEntityTagQuery(20101111, 20140324));
-                        }
-                    });
-                }
-            }
-
-            return;
-        }
-        */
-
         // Self-registration as a player
         if (packet instanceof ClientboundLoginPacket login)
         {
@@ -322,26 +257,17 @@ public class Wiretap extends SessionAdapter
             }
         }
         */
-        // Perform certain actions when a player leaves the server
-        else if (packet instanceof ClientboundPlayerInfoRemovePacket remove)
+        // Handle server switches
+        else if (packet instanceof ClientboundCustomPayloadPacket payloadPacket
+                && payloadPacket.getChannel().asString().equalsIgnoreCase("minecraft:brand"))
         {
-            // For every player that left...
-            remove.getProfileIds().forEach(entry ->
+            final String data = new String(payloadPacket.getData()).trim();
+
+            //
+            if (data.equalsIgnoreCase("PicoLimbo (Velocity)"))
             {
-                if (!isLinked(entry))
-                    return;
 
-                int numeric = uuids.get(entry);
-
-                // Unlinks the player - Note that this may cause issues with admins that vanish, which is why we grabbed
-                //                      the entity ID beforehand so that we can simply re-register them in case they are
-                //                      on the server still
-                unlink(entry);
-
-                // Circumvents vanished admins being present still by simply checking if the player is actually still on
-                //  the server.
-                doWiretapQuery(numeric);
-            });
+            }
         }
     }
 

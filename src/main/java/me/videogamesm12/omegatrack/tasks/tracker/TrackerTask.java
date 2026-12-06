@@ -22,13 +22,13 @@ public class TrackerTask extends TimerTask
     {
         try
         {
-            final List<Integer> ids = this.omegaTrack.wiretap.getUuids().values().stream().toList();
+            final List<Integer> ids = this.omegaTrack.wiretap.ids();
 
             for (int i : ids)
             {
-                if (this.omegaTrack.flags.getFlags(this.omegaTrack.wiretap.getById(i)).isOptedOut())
+                if (this.omegaTrack.flags.getFlags(this.omegaTrack.wiretap.getLinkedUuid(i)).isOptedOut())
                 {
-                    this.omegaTrack.wiretap.unlink(this.omegaTrack.wiretap.getById(i));
+                    this.omegaTrack.wiretap.unlink(this.omegaTrack.wiretap.getLinkedUuid(i));
                     continue;
                 }
 
